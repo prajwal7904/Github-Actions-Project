@@ -47,8 +47,7 @@ jobs:
     - name: Gitleaks Code Scam
       run: gitleaks detect source . -r gitleaks-report.json -f json
 
-test:
-
+  test:
     runs-on: self-hosted
 
     steps:
@@ -59,7 +58,7 @@ test:
         java-version: '17'
         distribution: 'temurin'
         cache: maven
-    - name: Unit test
+    - name: Unit test cases
       run: mvn test
 
     
