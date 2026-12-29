@@ -141,3 +141,32 @@ jobs:
           file: ${{ github.workspace }}/Dockerfile
           push: true
           tags: prajwal4263/bankapp:latest
+  deploy_to_kubernetes:
+    runs-on: self-hosted
+    needs: build_docker_images_and_pull
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.K3S_SSH_KEY }}" > ~/.ssh/k3s_deploy_key
+          chmod 600 ~/.ssh/k3s_deploy_key
+
+      - name: Copy Kubernetes YAML
+        run: |
+          scp -i ~/.ssh/k3s_deploy_key \
+          -o StrictHostKeyChecking=yes \
+          ds.yml ubuntu@${{ secrets.K3S_HOST }}:/home/ubuntu/ds.yml
+
+      - name: Deploy to K3s
+        run: |
+          ssh -i ~/.ssh/k3s_deploy_key \
+          -o StrictHostKeyChecking=yes \
+          ubuntu@${{ secrets.K3S_HOST }} \
+          'kubectl apply -f /home/ubuntu/ds.yml && kubectl rollout restart deployment bankapp && kubectl rollout status deployment bankapp'
+
+      - name: Cleanup SSH Key
+        if: always()
+        run: rm -f ~/.ssh/k3s_deploy_key
