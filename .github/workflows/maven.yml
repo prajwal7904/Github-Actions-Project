@@ -142,6 +142,7 @@ jobs:
           push: true
           tags: prajwal4263/bankapp:latest
  
+  
   deploy_to_kubernetes:
     runs-on: self-hosted
     needs: build_docker_images_and_pull
@@ -149,19 +150,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check Runner Environment
+      - name: Configure SSH
         run: |
-          echo "Current user:"
-          whoami
+          chmod 600 ~/.ssh/k3s_deploy_key
+          ssh-keygen -y -f ~/.ssh/k3s_deploy_key > /dev/null
+          echo "SSH private key is valid"
 
-          echo "Home directory:"
-          echo "$HOME"
-
-          echo "SSH directory:"
-          ls -la ~/.ssh || true
-
-          echo "Runner workspace:"
-          pwd
+      - name: Test SSH Connection
+        run: |
+          ssh -i ~/.ssh/k3s_deploy_key \
+          -o StrictHostKeyChecking=yes \
+          ubuntu@${{ secrets.K3S_HOST }} \
+          'hostname'
 
       - name: Copy Kubernetes YAML
         run: |
@@ -175,7 +175,3 @@ jobs:
           -o StrictHostKeyChecking=yes \
           ubuntu@${{ secrets.K3S_HOST }} \
           'kubectl apply -f /home/ubuntu/ds.yml && kubectl rollout restart deployment bankapp && kubectl rollout status deployment bankapp'
-
-      - name: Cleanup SSH Key
-        if: always()
-        run: echo "Deployment job finished"
