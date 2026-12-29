@@ -140,4 +140,4 @@ jobs:
           context: ${{ github.workspace }}
           file: ${{ github.workspace }}/Dockerfile
           push: true
-          tags: prajwal7904/bankapp:latest
+          tags: prajwal4263/bankapp:latest
